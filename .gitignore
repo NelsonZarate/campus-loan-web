@@ -10,6 +10,7 @@ pnpm-debug.log*
 .env.*
 !.env.example
 local.settings.json
+.npmrc
 
 # Build and compilation outputs (TypeScript / Vite / Azure Functions)
 dist/
@@ -33,3 +34,5 @@ coverage/
 .idea/
 .DS_Store
 Thumbs.db
+.claude/
+CLAUDE.md
