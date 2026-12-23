@@ -1,0 +1,15 @@
+import { defineConfig } from "vite";
+import react from "@vitejs/plugin-react";
+export default defineConfig({
+  plugins: [react()],
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks: {
+          auth: ["@auth0/auth0-react"],
+          react: ["react", "react-dom", "react-router-dom"],
+        },
+      },
+    },
+  },
+});
