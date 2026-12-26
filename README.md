@@ -48,3 +48,29 @@ Hash routes work on static hosting without server-side rewrites. The profile
 pages only demonstrate navigation permissions. Reservation, staff handover and
 waitlist screens are separate tasks. Loan and Notification calls are tested
 with mocks here. The catalogue is the only live API used by this screen.
+
+## Catalogue refresh checks for Task 5.2
+
+Run `npm run dev:test`, open http://localhost:5173 and sign in. In the
+browser Network panel, filter by `devices` and inspect GET responses only.
+Do not record tokens or request headers.
+
+1. Choose a category, search for a model and select **Refresh stock**.
+   Check the successful response against the badge. Zero means out of stock,
+   one means the last unit and missing counts mean availability is unknown.
+2. Keep the catalogue visible for 60 seconds. Check for another GET and
+   an updated timestamp. Open the device details and repeat the check.
+3. Switch to another tab for over a minute. Periodic requests should pause.
+   Returning triggers a fresh request and preserves the filters.
+4. Sign out. Stock must disappear and periodic requests must stop.
+
+These checks do not change inventory. To demonstrate a real stock change,
+use a separate authorised student session to reserve a unit in Azure Test
+once the booking screen is available. Compare the same model before and
+after refresh. Offline tests simulate stock changes, failed requests and
+recovery without writing to Azure.
+
+The catalogue and device details share a refresh control. Visitors can
+refresh public models. Only signed-in users can refresh stock. The five
+WebP illustrations are AI-generated representations of the devices.
+The banner reuses the same images as the cards.

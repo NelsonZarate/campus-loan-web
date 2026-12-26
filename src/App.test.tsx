@@ -49,11 +49,11 @@ it("hides stock for visitors and starts login", async () => {
   open();
   fireEvent.click(await screen.findByText("Sign in to see availability"));
   expect(auth.loginWithRedirect).toHaveBeenCalled();
-  expect(screen.queryByText("0 of 3 available")).toBeNull();
+  expect(screen.queryByText("Out of stock")).toBeNull();
 });
 it("distinguishes zero stock and signs out", async () => {
   open(["student"]);
-  await screen.findByText("0 of 3 available");
+  await screen.findByText("Out of stock");
   fireEvent.click(screen.getByLabelText("Sign out"));
   expect(auth.logout).toHaveBeenCalled();
 });
