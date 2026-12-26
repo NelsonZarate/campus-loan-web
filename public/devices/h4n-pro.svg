@@ -1,7 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 180"><defs>
-<linearGradient id="silver" x2=".8" y2="1"><stop stop-color="#f8fafc"/><stop offset=".45" stop-color="#a1adbb"/><stop offset=".52" stop-color="#d0d6df"/><stop offset="1" stop-color="#737f91"/></linearGradient>
-<linearGradient id="dark" x2=".3" y2="1"><stop stop-color="#596878"/><stop offset=".35" stop-color="#252e3c"/><stop offset="1" stop-color="#0b1019"/></linearGradient>
-<linearGradient id="blue" x2=".75" y2="1"><stop stop-color="#77ffdf"/><stop offset=".5" stop-color="#079cae"/><stop offset="1" stop-color="#112957"/></linearGradient>
-<radialGradient id="glass"><stop stop-color="#112a42"/><stop offset=".55" stop-color="#091226"/><stop offset=".85" stop-color="#325778"/><stop offset="1" stop-color="#071424"/></radialGradient>
-<filter id="shadow" x="-60%" y="-100%" width="220%" height="300%"><feGaussianBlur stdDeviation="4"/></filter></defs>
-<ellipse cx="160" cy="160" rx="88" ry="5" filter="url(#shadow)" fill="#22364a" opacity=".23"/><g transform="rotate(15 160 90)"><path d="M133 44L172 6L188 19L150 57Z M133 18L146 7L185 44L172 55Z" fill="url(#silver)"/><rect x="128" y="42" width="64" height="122" rx="8" fill="url(#dark)"/><rect x="138" y="57" width="44" height="35" rx="3" fill="#b3ebeb"/><path stroke="#375371" d="M143 70h33m-33 6h24"/><circle cx="160" cy="117" r="15" stroke="#8f9da8" fill="#131623"/><circle cx="160" cy="117" r="7" fill="#ed504f"/></g></svg>
