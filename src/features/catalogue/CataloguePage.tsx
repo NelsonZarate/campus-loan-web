@@ -5,12 +5,21 @@ import type { Config } from "../../config/environment";
 import { useCatalogue } from "./useCatalogue";
 import { CatalogueFilters } from "./CatalogueFilters";
 import { RefreshControl } from "./RefreshControl";
+import { availableCount } from "./AvailabilityBadge";
+import { ReservationPanel } from "../loans/ReservationPanel";
 import { DeviceCard } from "./DeviceCard";
 import { DeviceDetails } from "./DeviceDetails";
 
-export function CataloguePage({ config }: { config: Config }) {
+export function CataloguePage({
+  config,
+  student = false,
+}: {
+  config: Config;
+  student?: boolean;
+}) {
   const { isAuthenticated } = useAuth0();
-  const { items, error, loading, updated, refresh } = useCatalogue(config);
+  const { items, error, loading, updated, refresh, refreshAfterReservation } =
+    useCatalogue(config);
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("");
   const [selectedId, select] = useState<string>();
@@ -118,6 +127,18 @@ export function CataloguePage({ config }: { config: Config }) {
       {selected && (
         <DeviceDetails
           device={selected}
+          booking={
+            isAuthenticated &&
+            student && (
+              <ReservationPanel
+                key={selected.modelId}
+                config={config}
+                device={selected}
+                refresh={refreshAfterReservation}
+                available={(availableCount(selected, !!error) ?? 0) > 0}
+              />
+            )
+          }
           stale={!!error}
           close={() => select(undefined)}
           controls={<RefreshControl {...{ loading, updated, refresh }} />}

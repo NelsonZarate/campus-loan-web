@@ -45,9 +45,8 @@ logout URLs and web origins. Use the same origin in the browser.
    Signed-in requests include a bearer token. Do not copy tokens into evidence.
 
 Hash routes work on static hosting without server-side rewrites. The profile
-pages only demonstrate navigation permissions. Reservation, staff handover and
-waitlist screens are separate tasks. Loan and Notification calls are tested
-with mocks here. The catalogue is the only live API used by this screen.
+pages only demonstrate navigation permissions. Students can reserve available devices in the catalogue.
+Loan history, staff handovers and waitlist actions are separate tasks.
 
 ## Catalogue refresh checks for Task 5.2
 
@@ -66,7 +65,7 @@ Do not record tokens or request headers.
 
 These checks do not change inventory. To demonstrate a real stock change,
 use a separate authorised student session to reserve a unit in Azure Test
-once the booking screen is available. Compare the same model before and
+using the steps below. Compare the same model before and
 after refresh. Offline tests simulate stock changes, failed requests and
 recovery without writing to Azure.
 
@@ -74,3 +73,19 @@ The catalogue and device details share a refresh control. Visitors can
 refresh public models. Only signed-in users can refresh stock. The five
 WebP illustrations are AI-generated representations of the devices.
 The banner reuses the same images as the cards.
+
+## Student reservations (Task 5.3.1)
+
+1. Run `npm run dev:test`, sign in as a student and open an available model.
+   **Reserve for 48 hours** opens a confirmation step. Cancel sends no request.
+2. **Confirm reservation** sends a real POST to Azure Test and can reduce
+   inventory by one. The Loan API sets the deadline. Check the assigned
+   device ID and return time, displayed in the browser's time zone.
+3. Check that the stock count updates. A conflict (409) refreshes stock
+   without showing a receipt. A missing count does not mean zero stock.
+4. If the result is uncertain, use **Retry reservation** in the same tab.
+   The app keeps a pending request key per API, student and model in session
+   storage. A replay can return 200 with the original loan instead of 201.
+   Do not start a fresh reservation in another tab to retry a lost response.
+
+Use `npm test` to simulate success, conflict and retry without writing to Azure.

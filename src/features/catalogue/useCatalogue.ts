@@ -63,5 +63,11 @@ export function useCatalogue(config: Config) {
       pending.current = null;
     };
   }, [isAuthenticated, refresh]);
-  return { items, updated, error, loading, refresh };
+  // A poll started before a reservation may return the old stock.
+  async function refreshAfterReservation() {
+    pending.current?.abort();
+    pending.current = null;
+    await refresh();
+  }
+  return { items, updated, error, loading, refresh, refreshAfterReservation };
 }
