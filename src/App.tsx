@@ -20,7 +20,7 @@ export function Profile({ role, roles }: { role: Role; roles: Role[] }) {
       <h1>{role === "student" ? "Student" : "Staff"} profile</h1>
       <p>
         {role === "student"
-          ? "Your student account can check device availability."
+          ? "Open an available device in the catalogue to reserve it."
           : "Your staff account can check device availability."}
       </p>
       <NavLink to="/">Back to catalogue</NavLink>
@@ -94,7 +94,11 @@ export default function App({ config }: { config: Config }) {
             <Route
               path="/"
               element={
-                <CataloguePage key={user?.sub ?? "guest"} config={config} />
+                <CataloguePage
+                  key={user?.sub ?? "guest"}
+                  config={config}
+                  student={roles.includes("student")}
+                />
               }
             />
             <Route
@@ -120,7 +124,10 @@ export default function App({ config }: { config: Config }) {
             Student loans last 48 hours from booking. Collect and return your
             device with campus staff.
           </p>
-          <p>Online reservations are not yet available on this site.</p>
+          <p>
+            Students can choose an available model, select Reserve for 48 hours
+            and confirm the reservation to see the return deadline.
+          </p>
         </Dialog>
       )}
     </>

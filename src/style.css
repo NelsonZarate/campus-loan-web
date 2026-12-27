@@ -633,3 +633,54 @@ dialog .stock {
     font-size: 13px;
   }
 }
+
+.booking,
+.receipt {
+  margin-top: 20px;
+}
+.booking > .primary {
+  width: 100%;
+  justify-content: center;
+}
+.booking-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.booking-actions .primary {
+  padding: 12px 14px;
+}
+.booking [role="alert"] {
+  color: #924324;
+}
+.receipt {
+  display: grid;
+  gap: 8px;
+  padding: 15px;
+  background: #e1f6f1;
+  border-radius: 12px;
+  font-size: 14px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+.receipt strong {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  color: #006e67;
+}
+.receipt time {
+  font-weight: 650;
+}
+dialog:has(.booking, .receipt) {
+  width: min(440px, 92vw);
+}
+@media (max-width: 850px) {
+  nav a {
+    display: flex;
+    align-items: center;
+    flex-shrink: 0;
+  }
+}

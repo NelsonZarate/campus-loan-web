@@ -4,11 +4,13 @@ import { Dialog } from "../../Dialog";
 import { AvailabilityBadge } from "./AvailabilityBadge";
 import { imageFor } from "./DeviceCard";
 export function DeviceDetails({
+  booking,
   controls,
   device,
   close,
   stale,
 }: {
+  booking: ReactNode;
   controls: ReactNode;
   device: Device;
   close: () => void;
@@ -24,6 +26,7 @@ export function DeviceDetails({
       <div aria-live="polite">
         <AvailabilityBadge item={device} stale={stale} />
       </div>
+      {booking}
       {controls}
     </Dialog>
   );
