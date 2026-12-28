@@ -89,3 +89,17 @@ The banner reuses the same images as the cards.
    Do not start a fresh reservation in another tab to retry a lost response.
 
 Use `npm test` to simulate success, conflict and retry without writing to Azure.
+
+## My Loans (Task 5.3.2)
+
+1. Run `npm run dev:test`, open http://localhost:5173 and sign in as a student.
+2. Open **My Loans**. In Network, check that GET /api/loans returns 200.
+   Compare the device ID and return deadline with the reservation confirmation.
+   Times use the browser's local time zone.
+3. Select **Refresh loans**. This only reads loans. Check that the same
+   reservation is still listed once. Returned loans belong in Loan history.
+4. Sign in as a different student and check that the first student's loans
+   are absent. An empty account should see a link to browse devices.
+5. As a visitor or staff member, open /#/my-loans. The app should show the
+   catalogue. Staff tokens have a wider API scope, so accounts with both
+   roles also skip this personal view.

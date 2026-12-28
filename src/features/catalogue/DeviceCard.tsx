@@ -1,7 +1,7 @@
 import { ArrowUpRight } from "lucide-react";
 import type { Device } from "../../services/api";
 import { AvailabilityBadge } from "./AvailabilityBadge";
-export function imageFor(item: Device) {
+export function imageFor(item: Pick<Device, "modelId">) {
   return ["mbp-14", "ipad-air", "eos-r6", "h4n-pro", "usb-c-hub"].includes(
     item.modelId,
   )

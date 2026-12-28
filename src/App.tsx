@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import { useUserRoles, type Role } from "./auth/session";
 import { Dialog } from "./Dialog";
+import { MyLoans } from "./features/loans/MyLoans";
 import { CataloguePage } from "./features/catalogue/CataloguePage";
 import type { Config } from "./config/environment";
 
@@ -32,6 +33,8 @@ export default function App({ config }: { config: Config }) {
   const { user, isAuthenticated, isLoading, error, loginWithRedirect, logout } =
     useAuth0();
   const roles = useUserRoles(config.claim);
+  // The Loan API gives staff a wider list, including accounts with both roles.
+  const personalLoans = roles?.includes("student") && !roles.includes("staff");
   const [help, setHelp] = useState(false);
   return (
     <>
@@ -43,6 +46,7 @@ export default function App({ config }: { config: Config }) {
           </NavLink>
           <nav>
             <NavLink to="/">Catalogue</NavLink>
+            {personalLoans && <NavLink to="/my-loans">My Loans</NavLink>}
             {roles?.map((role) => (
               <NavLink key={role} to={"/" + role}>
                 {role === "student" ? "Student" : "Staff"} profile
@@ -99,6 +103,16 @@ export default function App({ config }: { config: Config }) {
                   config={config}
                   student={roles.includes("student")}
                 />
+              }
+            />
+            <Route
+              path="/my-loans"
+              element={
+                personalLoans ? (
+                  <MyLoans key={user?.sub} config={config} />
+                ) : (
+                  <Navigate to="/" replace />
+                )
               }
             />
             <Route
