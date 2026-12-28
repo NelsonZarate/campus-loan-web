@@ -83,3 +83,109 @@ it("recognises a student role provided only on the access token", async () => {
   );
   await screen.findByRole("heading", { name: "Student profile" });
 });
+
+it.each(
+  [undefined, ["staff"], ["student", "staff"], []].map((roles) => ({ roles })),
+)("blocks direct My Loans access for $roles", async ({ roles }) => {
+  open(roles, "/my-loans");
+  const spy = vi.spyOn(globalThis, "fetch");
+  await screen.findByText("iPad");
+  expect(screen.queryByText("My Loans")).toBeNull();
+  expect(spy.mock.calls.some(([url]) => url === "/loans")).toBe(false);
+  spy.mockRestore();
+});
+
+const loan = {
+  id: "1",
+  modelId: "ipad-air",
+  deviceId: "ipad-air-01",
+  status: "RESERVED",
+  reservedAt: "2026-12-20T10:00:00Z",
+  dueDate: "2026-12-22T10:00:00Z",
+  collectedAt: null,
+  returnedAt: null,
+};
+
+async function showLoans(...responses: Response[]) {
+  open(["student"]);
+  await screen.findByText("iPad");
+  const fetch = vi.fn(async (url: string) =>
+    url.endsWith("/devices")
+      ? Response.json([
+          { modelId: "ipad-air", brand: "Apple", model: "iPad Air" },
+        ])
+      : responses.shift(),
+  );
+  vi.stubGlobal("fetch", fetch);
+  fireEvent.click(screen.getByRole("link", { name: "My Loans" }));
+  return fetch;
+}
+
+it("shows the student's loans with dates and refreshes the list", async () => {
+  const collected = {
+    ...loan,
+    id: "2",
+    status: "COLLECTED",
+    collectedAt: "2026-12-20T11:00:00Z",
+  };
+  const returned = {
+    ...collected,
+    id: "3",
+    status: "RETURNED",
+    returnedAt: "2026-12-21T11:00:00Z",
+  };
+  const fetch = await showLoans(
+    Response.json([loan, collected, returned]),
+    Response.json([]),
+  );
+  await screen.findByText("Reserved");
+  expect(fetch).toHaveBeenCalledWith(
+    "/loans",
+    expect.objectContaining({
+      method: "GET",
+      cache: "no-store",
+      headers: expect.any(Headers),
+    }),
+  );
+  expect(
+    screen.getByRole("region", { name: "Active loans" }).textContent,
+  ).toContain("Collected");
+  const history = screen.getByRole("region", { name: "Loan history" });
+  expect(history.textContent).toContain("Returned");
+  expect(history.textContent).toContain("Apple iPad Air");
+  expect(history.textContent).toContain("Device ipad-air-01");
+  expect(
+    Array.from(history.querySelectorAll("time"), (t) => t.dateTime),
+  ).toEqual([
+    loan.reservedAt,
+    collected.collectedAt,
+    returned.returnedAt,
+    loan.dueDate,
+  ]);
+  fireEvent.click(screen.getByText("Refresh loans"));
+  await screen.findByText(/no loans yet/);
+  expect(screen.queryByText("Reserved")).toBeNull();
+});
+
+it.each([
+  [401, /session has expired/],
+  [403, /cannot access/],
+  [503, /could not load/],
+] as const)("recovers from HTTP %i", async (status, message) => {
+  await showLoans(new Response(null, { status }), Response.json([loan]));
+  expect((await screen.findByRole("alert")).textContent).toMatch(message);
+  fireEvent.click(screen.getByText("Retry"));
+  await screen.findByText("Reserved");
+});
+
+it("keeps loans visible by model ID if the catalogue fails", async () => {
+  open(["student"]);
+  await screen.findByText("iPad");
+  vi.stubGlobal("fetch", async (url: string) =>
+    url.endsWith("/devices")
+      ? new Response(null, { status: 503 })
+      : Response.json([loan]),
+  );
+  fireEvent.click(screen.getByText("My Loans"));
+  await screen.findByText("ipad-air");
+});

@@ -16,6 +16,11 @@ export interface Reservation {
   reservedAt: string;
   dueDate: string;
 }
+export interface Loan extends Omit<Reservation, "status"> {
+  status: "RESERVED" | "COLLECTED" | "RETURNED" | "CANCELLED" | "OVERDUE";
+  collectedAt: string | null;
+  returnedAt: string | null;
+}
 export class ApiError extends Error {
   constructor(
     readonly status: number,
@@ -63,6 +68,15 @@ export function createClients(urls: Config["apis"], token?: Token) {
         request<Device[]>(urls.catalogue + "/devices", options),
     },
     loan: {
+      /** The Loan Service determines the scope from the bearer token. */
+      list: async (options?: Options) => {
+        if (!token)
+          throw new ApiError(
+            401,
+            options?.correlationId ?? crypto.randomUUID(),
+          );
+        return request<Loan[]>(urls.loan + "/loans", options);
+      },
       /** Reuse the same key when retrying a reservation. */
       reserve: (modelId: string, key: string, options?: Options) =>
         request<Reservation>(urls.loan + "/loans", options, { modelId }, key),
