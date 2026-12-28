@@ -20,6 +20,7 @@ export interface Loan extends Omit<Reservation, "status"> {
   status: "RESERVED" | "COLLECTED" | "RETURNED" | "CANCELLED" | "OVERDUE";
   collectedAt: string | null;
   returnedAt: string | null;
+  releasePending?: boolean;
 }
 export class ApiError extends Error {
   constructor(
@@ -38,10 +39,11 @@ export function createClients(urls: Config["apis"], token?: Token) {
     options: Options = {},
     body?: { modelId: string },
     key?: string,
+    method = body ? "POST" : "GET",
   ): Promise<T> {
     const id = options.correlationId ?? crypto.randomUUID();
     const headers = new Headers({ "x-correlation-id": id });
-    if (body && !token) throw new ApiError(401, id);
+    if (method !== "GET" && !token) throw new ApiError(401, id);
     if (token) {
       const access = await token();
       if (!access) throw new ApiError(401, id);
@@ -51,7 +53,7 @@ export function createClients(urls: Config["apis"], token?: Token) {
     if (key) headers.set("Idempotency-Key", key);
     const response = await fetch(url, {
       headers,
-      method: body ? "POST" : "GET",
+      method,
       body: JSON.stringify(body),
       redirect: "error",
       signal: options.signal,
@@ -77,6 +79,15 @@ export function createClients(urls: Config["apis"], token?: Token) {
           );
         return request<Loan[]>(urls.loan + "/loans", options);
       },
+      /** Ask Loan to record the handover using its own timestamp and unit ID. */
+      handover: (id: string, action: "collect" | "return", options?: Options) =>
+        request<Loan>(
+          urls.loan + "/loans/" + encodeURIComponent(id) + "/" + action,
+          options,
+          undefined,
+          undefined,
+          "PATCH",
+        ),
       /** Reuse the same key when retrying a reservation. */
       reserve: (modelId: string, key: string, options?: Options) =>
         request<Reservation>(urls.loan + "/loans", options, { modelId }, key),

@@ -46,7 +46,7 @@ logout URLs and web origins. Use the same origin in the browser.
 
 Hash routes work on static hosting without server-side rewrites. The profile
 pages only demonstrate navigation permissions. Students can reserve available devices in the catalogue.
-Loan history, staff handovers and waitlist actions are separate tasks.
+See My Loans and Staff Dashboard below. Waitlist actions are still pending.
 
 ## Catalogue refresh checks for Task 5.2
 
@@ -103,3 +103,30 @@ Use `npm test` to simulate success, conflict and retry without writing to Azure.
 5. As a visitor or staff member, open /#/my-loans. The app should show the
    catalogue. Staff tokens have a wider API scope, so accounts with both
    roles also skip this personal view.
+
+## Staff Dashboard (Tasks 5.4.1 and 5.4.2)
+
+Use a test reservation. Confirming an action changes data in the selected environment.
+
+1. Open My Loans as a student. Note the booking reference, device ID and due date.
+   Check that visiting `/#/staff` redirects to the catalogue.
+2. In a separate browser session, sign in as staff. Open Staff Dashboard and
+   search for the booking reference. Verify the unit ID before confirming.
+   The short reference matches a booking. It does not prove a student's identity.
+   The current Loan API omits student names, email addresses and student IDs.
+3. Cancel a collection first. No PATCH should be sent. Choose Mark Collected
+   and confirm. Check the collection time and unchanged deadline under On loan.
+4. Choose Mark Returned and confirm. Verify the return time under Recent returns.
+   Refresh My Loans and the catalogue. The unit should be available again.
+5. On a conflict, review the refreshed list. If the physical return was saved
+   but the stock update failed, use Retry stock update. If this keeps failing,
+   check the Loan Service reconciliation instructions before trying again.
+
+### Automatic loan updates
+
+My Loans and Staff Dashboard check GET /api/loans every 15 seconds while
+visible. The browser compares the full list and keeps the existing cards
+when nothing changes. Switching back to a hidden tab triggers a check.
+Polling pauses during handover confirmation and saving. Manual refresh
+remains available. To test, open student and staff sessions side by side,
+confirm a collection and watch the student's status change without reloading.

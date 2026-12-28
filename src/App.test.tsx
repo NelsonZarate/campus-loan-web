@@ -59,14 +59,16 @@ it("distinguishes zero stock and signs out", async () => {
 });
 it.each(["staff", "student"])("allows the matching %s route", async (role) => {
   open([role], "/" + role);
-  expect(screen.getByRole("heading").textContent).toMatch(/profile/);
+  expect(screen.getByRole("heading").textContent).toContain(
+    role === "staff" ? "Staff Dashboard" : "Student profile",
+  );
 });
 it.each([["student"], ["unknown"], [undefined]])(
   "blocks staff navigation for %s",
   async (role) => {
     open(role ? [role] : undefined, "/staff");
     await screen.findByText("iPad");
-    expect(screen.queryByText("Staff profile")).toBeNull();
+    expect(screen.queryByText("Staff Dashboard")).toBeNull();
   },
 );
 it("recognises a student role provided only on the access token", async () => {
@@ -188,4 +190,117 @@ it("keeps loans visible by model ID if the catalogue fails", async () => {
   );
   fireEvent.click(screen.getByText("My Loans"));
   await screen.findByText("ipad-air");
+});
+
+async function dashboard(...responses: Response[]) {
+  open(["staff"]);
+  await screen.findByText("iPad");
+  const fetch = vi.fn(async (url: string) =>
+    url.endsWith("/devices")
+      ? Response.json([
+          { modelId: loan.modelId, brand: "Apple", model: "iPad Air" },
+        ])
+      : responses.shift(),
+  );
+  vi.stubGlobal("fetch", fetch);
+  Object.defineProperty(HTMLDialogElement.prototype, "showModal", {
+    configurable: true,
+    value: function (this: HTMLDialogElement) {
+      this.open = true;
+    },
+  });
+  fireEvent.click(screen.getByRole("link", { name: "Staff Dashboard" }));
+  await screen.findByText("Refresh loans");
+  return fetch;
+}
+afterEach(() => {
+  Reflect.deleteProperty(HTMLDialogElement.prototype, "showModal");
+});
+
+const collectedLoan = {
+  ...loan,
+  status: "COLLECTED",
+  collectedAt: "2026-12-20T11:00:00Z",
+};
+const returnedLoan = {
+  ...collectedLoan,
+  status: "RETURNED",
+  returnedAt: "2026-12-21T11:00:00Z",
+};
+it("confirms handovers, updates timestamps and removes completed actions", async () => {
+  const fetch = await dashboard(
+    Response.json([loan]),
+    Response.json(collectedLoan),
+    Response.json(returnedLoan),
+  );
+  fireEvent.click(await screen.findByText("Mark Collected"));
+  fireEvent.click(screen.getByText("Cancel"));
+  expect(fetch).toHaveBeenCalledTimes(2);
+  fireEvent.click(screen.getByText("Mark Collected"));
+  fireEvent.click(screen.getByRole("button", { name: "Confirm collection" }));
+  fireEvent.click(await screen.findByText("Mark Returned"));
+  expect(
+    screen.getByText("Collected on").nextElementSibling?.querySelector("time")
+      ?.dateTime,
+  ).toBe(collectedLoan.collectedAt);
+  fireEvent.click(screen.getByRole("button", { name: "Confirm return" }));
+  await screen.findByText("Returned on");
+  expect(
+    screen.getByRole("region", { name: "Recent returns" }).textContent,
+  ).toContain("iPad Air");
+  expect(screen.queryByText("Mark Returned")).toBeNull();
+  for (const action of ["collect", "return"]) {
+    expect(fetch).toHaveBeenCalledWith(
+      "/loans/1/" + action,
+      expect.objectContaining({ method: "PATCH", body: undefined }),
+    );
+  }
+});
+it("searches by reference and excludes cancelled bookings", async () => {
+  await dashboard(
+    Response.json([
+      { ...loan, id: "abc123456789xyz" },
+      { ...loan, id: "2", status: "CANCELLED" },
+    ]),
+  );
+  await screen.findByText("ABC1234567");
+  fireEvent.change(screen.getByLabelText("Search loans"), {
+    target: { value: "nothing" },
+  });
+  expect(screen.queryByText("Mark Collected")).toBeNull();
+  fireEvent.change(screen.getByLabelText("Search loans"), {
+    target: { value: "ABC1234567" },
+  });
+  expect(screen.getByText("Mark Collected")).toBeTruthy();
+  expect(screen.queryByText("Cancelled")).toBeNull();
+});
+it("refreshes a stale record on conflict without repeating the write", async () => {
+  const fetch = await dashboard(
+    Response.json([loan]),
+    new Response(null, { status: 409 }),
+    Response.json([collectedLoan]),
+  );
+  fireEvent.click(await screen.findByText("Mark Collected"));
+  fireEvent.click(screen.getByRole("button", { name: "Confirm collection" }));
+  await screen.findByText("Mark Returned");
+  expect(screen.getByRole("alert").textContent).toMatch(/loan has changed/);
+  expect(fetch).toHaveBeenCalledTimes(4);
+});
+it("keeps a pending release separate and lets staff retry the stock update", async () => {
+  await dashboard(
+    Response.json([collectedLoan]),
+    new Response(null, { status: 503 }),
+    Response.json([{ ...returnedLoan, releasePending: true }]),
+    Response.json(returnedLoan),
+  );
+  fireEvent.click(await screen.findByText("Mark Returned"));
+  fireEvent.click(screen.getByRole("button", { name: "Confirm return" }));
+  fireEvent.click(await screen.findByText("Retry stock update"));
+  fireEvent.click(screen.getByRole("button", { name: "Confirm retry" }));
+  await screen.findByText(/Stock updated for/);
+  expect(screen.queryByText("Retry stock update")).toBeNull();
+});
+it("shows an empty dashboard when no loans need attention", async () => {
+  await dashboard(Response.json([]));
+  await screen.findByText("No active loans or recent returns.");
 });
