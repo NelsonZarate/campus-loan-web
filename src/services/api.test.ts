@@ -55,3 +55,23 @@ it.each([401, 403, 404, 409])("preserves HTTP %i", async (status) => {
     status,
   });
 });
+
+it("sends a protected PATCH without accepting device or student details", async () => {
+  const fetch = vi.fn().mockResolvedValue(Response.json({}));
+  vi.stubGlobal("fetch", fetch);
+  await expect(
+    createClients(urls).loan.handover("a", "collect"),
+  ).rejects.toMatchObject({ status: 401 });
+  expect(fetch).not.toHaveBeenCalled();
+  await createClients(urls, async () => "sample").loan.handover(
+    "a/b",
+    "return",
+    { correlationId: "demo" },
+  );
+  const [url, opts] = fetch.mock.calls[0];
+  expect(url).toBe(urls.loan + "/loans/a%2Fb/return");
+  expect(opts.method).toBe("PATCH");
+  expect(opts.headers.get("authorization")).toBe("Bearer sample");
+  expect(opts.headers.get("x-correlation-id")).toBe("demo");
+  expect(opts.body).toBeUndefined();
+});

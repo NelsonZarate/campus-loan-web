@@ -730,3 +730,33 @@ dialog:has(.booking, .receipt) {
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
+
+.handover-toast {
+  position: fixed;
+  z-index: 3;
+  bottom: 24px;
+  inset-inline: 0;
+  margin: auto;
+  width: fit-content;
+  max-width: min(460px, 92vw);
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  border-radius: 14px;
+  background: #e1f6f1;
+  color: #075d53;
+  padding: 14px 18px;
+  box-shadow: 0 4px 24px #14253a25;
+}
+.handover-toast[role="alert"] {
+  background: #ffe8eb;
+  color: #912638;
+}
+.loan-group .booking {
+  margin-top: auto;
+  padding-top: 20px;
+}
+.loan-group .loan-card {
+  display: flex;
+  flex-direction: column;
+}

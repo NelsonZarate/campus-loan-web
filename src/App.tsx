@@ -8,26 +8,12 @@ import {
   CircleHelp,
   UserRound,
 } from "lucide-react";
-import { useUserRoles, type Role } from "./auth/session";
+import { useUserRoles } from "./auth/session";
 import { Dialog } from "./Dialog";
+import { StaffDashboard } from "./features/loans/StaffDashboard";
 import { MyLoans } from "./features/loans/MyLoans";
 import { CataloguePage } from "./features/catalogue/CataloguePage";
 import type { Config } from "./config/environment";
-
-export function Profile({ role, roles }: { role: Role; roles: Role[] }) {
-  if (!roles.includes(role)) return <Navigate to="/" replace />;
-  return (
-    <section>
-      <h1>{role === "student" ? "Student" : "Staff"} profile</h1>
-      <p>
-        {role === "student"
-          ? "Open an available device in the catalogue to reserve it."
-          : "Your staff account can check device availability."}
-      </p>
-      <NavLink to="/">Back to catalogue</NavLink>
-    </section>
-  );
-}
 
 export default function App({ config }: { config: Config }) {
   const { user, isAuthenticated, isLoading, error, loginWithRedirect, logout } =
@@ -49,7 +35,7 @@ export default function App({ config }: { config: Config }) {
             {personalLoans && <NavLink to="/my-loans">My Loans</NavLink>}
             {roles?.map((role) => (
               <NavLink key={role} to={"/" + role}>
-                {role === "student" ? "Student" : "Staff"} profile
+                {role === "student" ? "Student profile" : "Staff Dashboard"}
               </NavLink>
             ))}
             <button onClick={() => setHelp(true)}>
@@ -117,11 +103,29 @@ export default function App({ config }: { config: Config }) {
             />
             <Route
               path="/student"
-              element={<Profile roles={roles} role="student" />}
+              element={
+                roles.includes("student") ? (
+                  <section>
+                    <h1>Student profile</h1>
+                    <p>
+                      Open an available device in the catalogue to reserve it.
+                    </p>
+                    <NavLink to="/">Back to catalogue</NavLink>
+                  </section>
+                ) : (
+                  <Navigate to="/" replace />
+                )
+              }
             />
             <Route
               path="/staff"
-              element={<Profile roles={roles} role="staff" />}
+              element={
+                roles.includes("staff") ? (
+                  <StaffDashboard key={user?.sub} config={config} />
+                ) : (
+                  <Navigate to="/" replace />
+                )
+              }
             />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
