@@ -46,7 +46,7 @@ logout URLs and web origins. Use the same origin in the browser.
 
 Hash routes work on static hosting without server-side rewrites. The profile
 pages only demonstrate navigation permissions. Students can reserve available devices in the catalogue.
-See My Loans and Staff Dashboard below. Waitlist actions are still pending.
+See My Loans and Staff Dashboard below. Students can join a waiting list for models with zero available units.
 
 ## Catalogue refresh checks for Task 5.2
 
@@ -130,3 +130,31 @@ when nothing changes. Switching back to a hidden tab triggers a check.
 Polling pauses during handover confirmation and saving. Manual refresh
 remains available. To test, open student and staff sessions side by side,
 confirm a collection and watch the student's status change without reloading.
+
+## Waiting list checks for Task 5.3.3
+
+For the local Notification API and Azure Test Catalogue and Loan APIs, start
+Notification on port 7073 with the Test Catalogue origin in CATALOGUE_SERVICE_URL,
+Auth0 and NotificationDB settings. Allow http://localhost:5173 in CORS.
+Run `VITE_NOTIFICATION_API_URL=http://localhost:7073/api npm run dev:test` in Bash.
+
+Sign in as a student with a verified email. Open an out-of-stock model and
+choose **Notify me when available**. Check POST /api/waitlist in Network.
+A new entry returns 201. Reopen the same model and repeat while it is still
+out of stock. Expect 200 with the same id and createdAt. Both show the same
+confirmation. This saves an entry in Test. Email delivery is a separate task.
+If stock returns, refresh the model and check that the reservation action appears.
+
+## Email verification
+
+Students with an unverified Auth0 database account can resend verification from their profile or after a rejected waitlist request. The button calls Notification with a bearer token.
+Auth0 handles the original signup email. After verifying, sign out and back in.
+
+## Reloading a signed-in tab
+
+The Auth0 SDK uses a tab-scoped sessionStorage cache. Sign in, open My Loans
+or Staff Dashboard and reload the page. A valid session should retain the
+account and route. Sign out and reload again to verify that access is gone.
+When browser storage is blocked the SDK uses memory. Expired tokens may
+require a new login. Keep scripts trusted as same-origin JavaScript can read
+the cache. Never include browser storage in screenshots or logs.

@@ -25,7 +25,7 @@ const config = {
   apis: {
     catalogue: "https://catalogue.example/api",
     loan: "https://loan.example/api",
-    notification: "",
+    notification: "https://notification.example/api",
   },
 };
 const confirmed = {
@@ -163,3 +163,108 @@ it.each([401, 403])(
     expect(screen.queryByText("Reservation confirmed")).toBeNull();
   },
 );
+
+const notify = /notify me when available/i;
+const joined = /on the waiting list/i;
+it.each([200, 201])(
+  "confirms a waiting list entry on %i and prevents double submission",
+  async (status) => {
+    stock = 0;
+    const dialog = await open();
+    const button = dialog.getByRole("button", { name: notify });
+    let finish!: (response: Response) => void;
+    post.mockReturnValue(
+      new Promise<Response>((resolve) => {
+        finish = resolve;
+      }),
+    );
+    fireEvent.click(button);
+    fireEvent.click(button);
+    await waitFor(() => expect(post).toHaveBeenCalledTimes(1));
+    const [url, options] = post.mock.calls[0];
+    expect(url).toBe("https://notification.example/api/waitlist");
+    expect(JSON.parse(options.body)).toEqual({ modelId: "camera" });
+    expect(options.headers.get("authorization")).toBe("Bearer token");
+    expect(options.headers.has("x-service-key")).toBe(false);
+    finish(
+      Response.json(
+        {
+          id: "one",
+          modelId: "camera",
+          status: "waiting",
+          createdAt: confirmed.reservedAt,
+        },
+        { status },
+      ),
+    );
+    await dialog.findByText(joined);
+    expect(dialog.queryByText(notify)).toBeNull();
+  },
+);
+it.each(["staff", "guest", "unknown", "available", "hidden"])(
+  "hides notifications for %s",
+  async (scenario) => {
+    stock =
+      scenario === "available" ? 1 : scenario === "hidden" ? undefined : 0;
+    if (scenario === "guest") auth.isAuthenticated = false;
+    if (scenario === "staff" || scenario === "unknown")
+      auth.user.roles = [scenario];
+    const dialog = await open();
+    expect(dialog.queryByText(notify)).toBeNull();
+  },
+);
+it("offers a reservation if stock returns during subscription", async () => {
+  stock = 0;
+  const dialog = await open();
+  stock = 1;
+  post.mockResolvedValue(new Response(null, { status: 409 }));
+  fireEvent.click(dialog.getByText(notify));
+  await dialog.findByText("Reserve for 48 hours");
+  expect(dialog.queryByText(joined)).toBeNull();
+});
+it.each([401, 403, 503, 200])(
+  "allows retry after failure or malformed response %i",
+  async (status) => {
+    stock = 0;
+    const dialog = await open();
+    post.mockResolvedValue(Response.json({}, { status }));
+    fireEvent.click(dialog.getByText(notify));
+    await dialog.findByRole("alert");
+    expect(dialog.getByText(notify)).toBeTruthy();
+    expect(dialog.queryByText(joined)).toBeNull();
+  },
+);
+
+it.each([
+  ["EMAIL_UNVERIFIED", /as unverified/],
+  ["EMAIL_UNAVAILABLE", /did not provide/],
+  ["PROFILE_DENIED", /confirm your profile/],
+])("explains %s", async (code, expected) => {
+  stock = 0;
+  const dialog = await open();
+  post.mockResolvedValue(Response.json({ code }, { status: 403 }));
+  fireEvent.click(dialog.getByText(notify));
+  expect((await dialog.findByRole("alert")).textContent).toMatch(expected);
+});
+
+it("shows resend only after an unverified student tries to join", async () => {
+  auth.user.sub = "auth0|student";
+  try {
+    stock = 0;
+    const dialog = await open();
+    expect(screen.queryByText("Resend verification email")).toBeNull();
+    post
+      .mockResolvedValueOnce(
+        Response.json({ code: "EMAIL_UNVERIFIED" }, { status: 403 }),
+      )
+      .mockResolvedValueOnce(
+        Response.json({ code: "VERIFICATION_NOT_CONFIGURED" }, { status: 503 }),
+      );
+    fireEvent.click(dialog.getByText(notify));
+    fireEvent.click(await dialog.findByText("Resend verification email"));
+    await dialog.findByText(/not set up/);
+    expect(dialog.queryByText("Resend verification email")).toBeNull();
+  } finally {
+    auth.user.sub = "test";
+  }
+});

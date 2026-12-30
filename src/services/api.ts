@@ -8,6 +8,12 @@ export interface Device {
   availableUnits?: number;
   totalUnits?: number;
 }
+export interface WaitlistSubscription {
+  id: string;
+  modelId: string;
+  status: "waiting";
+  createdAt: string;
+}
 export interface Reservation {
   id: string;
   modelId: string;
@@ -26,6 +32,7 @@ export class ApiError extends Error {
   constructor(
     readonly status: number,
     readonly correlationId: string,
+    readonly code?: string,
   ) {
     super("API request failed (" + status + ")");
   }
@@ -59,7 +66,17 @@ export function createClients(urls: Config["apis"], token?: Token) {
       signal: options.signal,
       cache: "no-store",
     });
-    if (!response.ok) throw new ApiError(response.status, id);
+    if (!response.ok) {
+      const problem =
+        response.status === 403 || response.status === 503
+          ? await response.json().catch(() => null)
+          : null;
+      throw new ApiError(
+        response.status,
+        id,
+        typeof problem?.code === "string" ? problem.code : undefined,
+      );
+    }
     if (response.status === 204) return undefined as T;
     return response.json();
   }
@@ -93,9 +110,21 @@ export function createClients(urls: Config["apis"], token?: Token) {
         request<Reservation>(urls.loan + "/loans", options, { modelId }, key),
     },
     notification: {
-      /** Join the model waitlist. The notification response contract is still pending. */
+      resendVerification: () =>
+        request<{ status: "queued" | "verified" }>(
+          urls.notification + "/account/verification-email",
+          { signal: AbortSignal.timeout(25000) },
+          undefined,
+          undefined,
+          "POST",
+        ),
+      /** Join or retrieve the existing subscription for this student and model. */
       joinWaitlist: (modelId: string, options?: Options) =>
-        request<unknown>(urls.notification + "/waitlist", options, { modelId }),
+        request<WaitlistSubscription>(
+          urls.notification + "/waitlist",
+          options,
+          { modelId },
+        ),
     },
   };
 }

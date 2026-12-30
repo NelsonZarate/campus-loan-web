@@ -1,3 +1,4 @@
+import { createTabCache } from "./auth/tabCache";
 import { createRoot } from "react-dom/client";
 import { Auth0Provider } from "@auth0/auth0-react";
 import { HashRouter } from "react-router-dom";
@@ -10,6 +11,7 @@ try {
   const config = readConfig(import.meta.env);
   root.render(
     <Auth0Provider
+      cache={createTabCache()}
       domain={config.domain}
       clientId={config.clientId}
       authorizationParams={{

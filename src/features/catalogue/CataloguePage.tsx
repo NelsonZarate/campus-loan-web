@@ -135,7 +135,7 @@ export function CataloguePage({
                 config={config}
                 device={selected}
                 refresh={refreshAfterReservation}
-                available={(availableCount(selected, !!error) ?? 0) > 0}
+                stock={availableCount(selected, !!error)}
               />
             )
           }
