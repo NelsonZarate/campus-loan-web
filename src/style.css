@@ -760,3 +760,31 @@ dialog:has(.booking, .receipt) {
   display: flex;
   flex-direction: column;
 }
+
+.notice.verification {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin: 1rem 0;
+}
+.verification span { flex: 1 1 16rem; }
+.verification button:disabled { opacity: .7; cursor: default; }
+
+.booking .notice.verification {
+  margin: 1rem 0 0;
+  padding: 1rem 0 0;
+  border: 0;
+  border-top: 1px solid #dce5ed;
+  border-radius: 0;
+  gap: .6rem;
+  font-size: .9rem;
+  text-align: left;
+}
+.booking .verification .primary {
+  background: transparent;
+  color: #006960;
+  border: 1px solid currentColor;
+  width: 100%;
+}

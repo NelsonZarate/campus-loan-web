@@ -9,23 +9,21 @@ import {
 } from "../../services/api";
 import type { Config } from "../../config/environment";
 
+import { WaitlistButton } from "./WaitlistButton";
+
 interface Props {
   config: Config;
   device: Device;
-  available: boolean;
+  stock: number | undefined;
   refresh: () => Promise<void>;
 }
 type Step = "ready" | "confirm" | "sending" | "uncertain" | "failed";
 
 /** One explicit confirmation per booking. Keep the same request key after an uncertain result. */
-export function ReservationPanel({
-  config,
-  device,
-  available,
-  refresh,
-}: Props) {
+export function ReservationPanel({ config, device, stock, refresh }: Props) {
   const { getAccessTokenSilently, user } = useAuth0();
   const { modelId } = device;
+  const available = (stock ?? 0) > 0;
   const storageKey = JSON.stringify([
     "pending-loan",
     config.apis.loan,
@@ -134,10 +132,13 @@ export function ReservationPanel({
         </button>
       </div>
     );
-  if (!available && !message) return null;
+  if (stock === undefined && !message) return null;
   return (
     <div className="booking">
       {message && <p role="alert">{message}</p>}
+      {stock === 0 && (
+        <WaitlistButton config={config} modelId={modelId} refresh={refresh} />
+      )}
       {available &&
         (step === "confirm" ? (
           <>

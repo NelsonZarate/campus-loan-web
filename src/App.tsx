@@ -1,3 +1,4 @@
+import { VerificationNotice } from "./auth/VerificationNotice";
 import { useAuth0 } from "@auth0/auth0-react";
 import { useState } from "react";
 import { NavLink, Route, Routes, Navigate } from "react-router-dom";
@@ -107,6 +108,13 @@ export default function App({ config }: { config: Config }) {
                 roles.includes("student") ? (
                   <section>
                     <h1>Student profile</h1>
+                    {!isLoading &&
+                      isAuthenticated &&
+                      user?.email_verified === false &&
+                      user.sub?.startsWith("auth0|") && (
+                        <VerificationNotice key={user.sub} config={config} />
+                      )}
+
                     <p>
                       Open an available device in the catalogue to reserve it.
                     </p>

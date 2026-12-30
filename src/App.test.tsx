@@ -4,7 +4,8 @@ import { render, cleanup, screen, fireEvent } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import App from "./App";
 const auth = vi.hoisted(() => ({
-  user: undefined as undefined | { sub: string; roles?: string[] },
+  user: undefined as
+    undefined | { sub: string; email_verified?: boolean; roles?: string[] },
   isAuthenticated: false,
   getAccessTokenSilently: vi.fn(),
   loginWithRedirect: vi.fn(),
@@ -303,4 +304,28 @@ it("keeps a pending release separate and lets staff retry the stock update", asy
 it("shows an empty dashboard when no loans need attention", async () => {
   await dashboard(Response.json([]));
   await screen.findByText("No active loans or recent returns.");
+});
+
+it("requests verification for the current account and pauses retries", async () => {
+  auth.isAuthenticated = true;
+  auth.user = { sub: "auth0|test", roles: ["student"], email_verified: false };
+  auth.getAccessTokenSilently.mockResolvedValue("stub");
+  const fetcher = vi.fn(async () =>
+    Response.json({ status: "queued" }, { status: 202 }),
+  );
+  vi.stubGlobal("fetch", fetcher);
+  render(
+    <MemoryRouter initialEntries={["/student"]}>
+      <App config={config} />
+    </MemoryRouter>,
+  );
+  fireEvent.click(screen.getByText("Resend verification email"));
+  await screen.findByText(/Verification requested/);
+  expect(fetcher).toHaveBeenCalledWith(
+    "/account/verification-email",
+    expect.objectContaining({ method: "POST", body: undefined }),
+  );
+  expect(
+    (screen.getByText("Retry in a minute") as HTMLButtonElement).disabled,
+  ).toBe(true);
 });
