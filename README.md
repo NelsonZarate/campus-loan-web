@@ -158,3 +158,55 @@ account and route. Sign out and reload again to verify that access is gone.
 When browser storage is blocked the SDK uses memory. Expired tokens may
 require a new login. Keep scripts trusted as same-origin JavaScript can read
 the cache. Never include browser storage in screenshots or logs.
+
+## Web CI/CD and Azure StorageV2 (6.3)
+
+Pull requests into main run a clean Node 22 install, production dependency
+audit, type checking, lint, Vitest with JUnit results and a Vite build.
+They cannot publish. Pushes to main verify and deploy to Test. Run **Web CI/CD**
+manually from main to select checks only (default), Test, Staging or Production.
+Promotion follows Test → Staging → Production, stopping at the selected target.
+Each stage builds the same commit with its own public Vite configuration.
+
+Restrict each GitHub environment to main. Configure required reviewers on
+staging and production before requesting promotion. The workflow checks these
+rules before deployment. Provision the matching OIDC identity with Storage
+Blob Data Contributor scoped to the website container. No account key is used.
+
+| GitHub environment settings | Names |
+| --- | --- |
+| OIDC secrets | AZURE_CLIENT_ID, AZURE_TENANT_ID, AZURE_SUBSCRIPTION_ID |
+| Storage variables | AZURE_STORAGE_ACCOUNT_NAME, AZURE_WEB_URL (HTTPS origin without trailing slash) |
+| Public SPA variables | VITE_AUTH0_DOMAIN, VITE_AUTH0_CLIENT_ID, VITE_AUTH0_AUDIENCE, optional VITE_AUTH0_ROLES_CLAIM |
+| Public API variables | VITE_CATALOGUE_API_URL, VITE_LOAN_API_URL, VITE_NOTIFICATION_API_URL (include /api) |
+
+Use the SPA client ID. Never put secrets in VITE variables. Add the exact site
+origin to Auth0 callback URLs, logout URLs and web origins, and allow it in
+CORS on all three Functions. Keep localhost entries for local development.
+
+Chromium first serves the built files from dist using the target origin while
+contacting the real APIs. It checks the public catalogue, hidden stock,
+anonymous Loan and Notification refusals (401) and reload. The workflow
+uploads assets and devices before index.html to the literal $web container.
+It keeps old hashed assets for open tabs. The same browser checks then run
+against the live website and compare its index to the build. A failed
+post-deployment check fails the job and stops promotion without rolling back.
+For recovery, revert the affected change via a reviewed PR.
+
+To run locally with the same exported public variables and Node 22, set
+TARGET to test, staging or production. Use a clean checkout without local
+Vite overrides. Only run the last command after publishing the same build.
+
+```bash
+npm ci --ignore-scripts
+node scripts/check-web-env.mjs
+npm run build
+npx playwright install --with-deps --only-shell chromium
+node scripts/smoke-web.mjs --preview
+node scripts/smoke-web.mjs
+```
+
+After the first Test deployment, sign in with a student account, reload
+/#/my-loans and sign out. Verify the return to the website and hidden stock.
+Repeat with a staff account at /#/staff. Automated probes use no credentials,
+place no reservations and send no email.
